@@ -290,10 +290,26 @@ fields. Those fields are **non-exhaustive**: a blank field means "not noted duri
 
 ## Citation
 
-```
-ARPA-I INSIGHTS LiDAR Dataset (2026). MIT Lincoln Laboratory.
-U.S. Department of Transportation ARPA-I.
-Available at: https://registry.opendata.aws/arpa-i-insights/
+If you use this dataset, please cite:
+
+```bibtex
+@dataset{liu_2026_25019558,
+  author       = {Liu, Jeffrey and
+                  Kuczynski, James and
+                  Gervin, Richard and
+                  Vornehm, Joseph and
+                  McDaniel, Emma and
+                  Aldridge, John and
+                  Flynn, Dan and
+                  MIT Lincoln Laboratory},
+  title        = {ARPA-I INSIGHTS LiDAR Dataset},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v1},
+  doi          = {10.5281/zenodo.25019558},
+  url          = {https://doi.org/10.5281/zenodo.25019558},
+}
 ```
 
 ## Distribution Statement
