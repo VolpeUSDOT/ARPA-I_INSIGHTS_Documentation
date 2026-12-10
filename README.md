@@ -217,7 +217,7 @@ combining the products.
 ### INSIGHTS-Manual-Semantic-Labels
 
 Human-annotated semantic segmentation labels covering transportation surfaces *and* roadside
-infrastructure. 63 tiles are released (1.44 km², 16.3 M labeled points of 119.9 M total).
+infrastructure. 63 tiles are released (1.08 km², 16.3 M labeled points of 119.9 M total).
 
 Class codes are ASPRS-compatible: classes with an ASPRS equivalent reuse the standard code,
 and the rest occupy the LAS user-defined range (64–255).
