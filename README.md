@@ -290,9 +290,21 @@ fields. Those fields are **non-exhaustive**: a blank field means "not noted duri
 
 ## Citation
 
-If you use this dataset, please cite:
+If you use this dataset, please cite the [paper](https://arxiv.org/abs/2612.17098) and dataset:
 
 ```bibtex
+% Writeup
+@misc{liu2026insights,
+      title={INSIGHTS: a High-Density, Multi-Metropolitan-Scale Aerial LiDAR Dataset for Transportation Digital Twins}, 
+      author={Jeffrey Liu and James Kuczynski and Richard Gervin and Emma McDaniel and John Aldridge},
+      year={2026},
+      eprint={2612.17098},
+      archivePrefix={arXiv},
+      primaryClass={cs.CV},
+      url={https://arxiv.org/abs/2612.17098}, 
+}
+
+% Dataset
 @dataset{liu_2026_25019558,
   author       = {Liu, Jeffrey and
                   Kuczynski, James and
