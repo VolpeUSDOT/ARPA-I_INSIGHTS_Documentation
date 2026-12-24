@@ -347,8 +347,9 @@ INSIGHTS-Manual-Semantic-Labels, point by point:
 The model finds almost all labeled power line points, but precision changes a lot from tile
 to tile. 93% of the false positives fall on points that the manual labels mark as background.
 Most of the rest fall on light poles (3%) and traffic signals (2%). On most tiles, the false
-positives sit lower than the real lines. On `SLC_X040_Y004`, most false positives are on one
-compact object, 40 to 84 ft above the ground, which is higher than the lines. Six tiles are a
+positives sit lower than the real lines. On `SLC_X040_Y004`, most false positives are on the
+side of a building, 40 to 84 ft above the ground. Expect the same error on other tall building
+walls. Six tiles are a
 small sample, so treat these numbers as indicative only. They show that the model needs more
 training data and more work before its predictions are reliable.
 
