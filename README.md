@@ -23,13 +23,15 @@ with unsigned S3 requests. Dataset page:
 ## Which product do I want?
 
 The release contains three products. They differ in coverage, label provenance, and how much
-you should trust the labels.
+you should trust the labels. An experimental set of model predictions is also published. It is
+not one of the three products and is not validated.
 
 | Product | What it is | Tiles | Best for |
 |---|---|---:|---|
 | **INSIGHTS-LiDAR** | The unlabeled point cloud, full coverage | 82,429 | Any geometric analysis; the canonical reference version |
 | **INSIGHTS-GIS-Surface-Labels** | Surface classes derived by fusing DRCOG planimetric polygons with the point cloud | 37,495 | Weak supervision, large-area surface analysis, pretraining |
 | **INSIGHTS-Manual-Semantic-Labels** | Human-annotated semantic labels, QC-stratified | 63 | Evaluation and benchmarking; small but reviewed |
+| *INSIGHTS-Model-Predictions (experimental)* | Example model predictions of power line points for a subset of the data, the Salt Lake City (SLC) sortie | 4,377 | Finding candidate power line locations for review; **not** ground truth |
 
 Start from a **GeoParquet index** rather than listing the bucket — it carries one row per tile
 with footprints, CRS, point counts, and asset URLs, so you can filter spatially or by content
@@ -48,6 +50,7 @@ Every path below is also reachable as an S3 URI: replace
 | INSIGHTS-LiDAR STAC collection | 4.7 KB | [`collection.json`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/lidar/v1/stac/collection.json) |
 | GIS-Surface-Labels index | 13 MB | [`gis-surface-labels-index.geoparquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/gis-surface/v1/index/gis-surface-labels-index.geoparquet) |
 | Manual-Semantic-Labels index | 89 KB | [`manual-semantic-labels-index.geoparquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/manual-semantic/v1/index/manual-semantic-labels-index.geoparquet) |
+| Model-Predictions index (experimental) | 1.3 MB | [`predictions-index.parquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/predictions/experimental/index/predictions-index.parquet) |
 
 ### Class maps
 
@@ -103,17 +106,20 @@ s3://arpa-i-insights/
 │   │       ├── class-map/<content_version>/...        # immutable copy of each revision
 │   │       ├── class-map.schema.json                  # mirror of labels/schemas/
 │   │       └── CHANGELOG.md                           # what changed at each revision
-│   └── manual-semantic/v1/
-│       ├── index/manual-semantic-labels-index.geoparquet   # per-tile index, QC + class counts
-│       ├── data/
-│       │   ├── qc-splits-final/tier_{0,1,2}/...            # per-tile COPC LAZ
-│       │   └── qc-splits-final.zip                         # same 63 tiles, bulk download
-│       └── metadata/
-│           ├── class-map.metadata.json                     # current class definitions
-│           ├── class-map/<content_version>/...             # immutable copy of each revision
-│           ├── class-map.schema.json                       # mirror of labels/schemas/
-│           ├── CHANGELOG.md                                # what changed at each revision
-│           └── manual_semantic_labels_qc.jsonl             # QC record for all 106 reviewed tiles
+│   ├── manual-semantic/v1/
+│   │   ├── index/manual-semantic-labels-index.geoparquet   # per-tile index, QC + class counts
+│   │   ├── data/
+│   │   │   ├── qc-splits-final/tier_{0,1,2}/...            # per-tile COPC LAZ
+│   │   │   └── qc-splits-final.zip                         # same 63 tiles, bulk download
+│   │   └── metadata/
+│   │       ├── class-map.metadata.json                     # current class definitions
+│   │       ├── class-map/<content_version>/...             # immutable copy of each revision
+│   │       ├── class-map.schema.json                       # mirror of labels/schemas/
+│   │       ├── CHANGELOG.md                                # what changed at each revision
+│   │       └── manual_semantic_labels_qc.jsonl             # QC record for all 106 reviewed tiles
+│   └── predictions/experimental/                           # unvalidated model predictions
+│       ├── index/predictions-index.parquet                 # one row per SLC tile
+│       └── data/SLC/Dissemination/L3_copc_powerlines/      # per-tile COPC LAZ, predicted points only
 ```
 
 ## Quick Start
@@ -182,7 +188,8 @@ visualization rather than scripted analysis.
 
 ## Label Products
 
-Two label products are published alongside the LiDAR. **Their `Classification` codes are
+Two label products are published alongside the LiDAR, plus one experimental set of model
+predictions. **Their `Classification` codes are
 product-specific and are not interchangeable** — code `64` is a sidewalk in GIS-Surface-Labels
 but a traffic signal in Manual-Semantic-Labels. Always map codes through the relevant
 product's class map before combining them.
@@ -269,6 +276,86 @@ fields. Those fields are **non-exhaustive**: a blank field means "not noted duri
 > [`examples/scripts/georeference_manual_labels.py`](examples/scripts/georeference_manual_labels.py)
 > to restore projected coordinates, and the index's `source_lidar_https_path` to recover the
 > zeroed dimensions.
+
+### INSIGHTS-Model-Predictions (experimental): SLC power lines
+
+> **Experimental and unvalidated.** These are raw model predictions, not labels. They contain
+> many false positives. Do not use them as ground truth, as training labels, or to report
+> results. The paths use `experimental/` rather than a version number, and they can change or
+> be removed in a later release.
+
+This release is an example of model predictions on INSIGHTS, provided for a subset of the
+data: power line points in the Salt Lake City (SLC) sortie. An in-house model based on
+FocusNet, a PointNet++ variant, made the predictions. Each point is either "power line" or
+"not power line". The model does not yet perform at a reasonable level (see *Measured
+quality* below). More training data and more model development are necessary to get there.
+
+**Files.** Each tile is one COPC LAZ file under
+`labels/predictions/experimental/data/SLC/Dissemination/L3_copc_powerlines/`, with the same
+file name as its source tile. A file holds **only the predicted power line points**, not the
+full tile. Every point has `Classification` 14, which is `Infrastructure/Power Line` in the
+Manual-Semantic-Labels class map. Unlike the manual labels, these files are georeferenced.
+They use the CRS of the source tile, NAD83(2011) / Utah North (ftUS) + NAVD88 height (ftUS),
+and the same scale (0.01) and offset (0). Each file also carries a JSON provenance record
+(VLR user ID `INSIGHTS`, record ID 1) with the source tile links and the release status.
+
+**Index.** [`predictions-index.parquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/predictions/experimental/index/predictions-index.parquet)
+is a GeoParquet file with one row for each of the 4,380 SLC tiles. It keeps the tile ID,
+footprint, and CRS columns of the INSIGHTS-LiDAR index. `source_lidar_s3_path` and
+`source_lidar_https_path` link each row to its source tile.
+
+| Column | Meaning |
+|---|---|
+| `powerlines:status` | `written`: a prediction file exists (4,377 tiles). `empty`: the model ran and predicted no power line points, so there is no file (1 tile). `not_run`: no prediction was made (2 tiles). |
+| `powerlines:point_count` | Number of predicted points. 0 for `empty`, null for `not_run`. |
+| `powerlines:fraction` | `point_count` divided by the tile point count `pc:count`. |
+| `powerlines:s3_path`, `powerlines:https_path` | Location of the prediction file. Null unless the status is `written`. |
+| `prediction:release_status` | Always `experimental`. The file metadata key `insights:prediction_release` holds the same status. |
+
+**Join to the source tile.** The prediction points are copies of source points. Because the
+scale and offset are the same, the integer `X`, `Y`, `Z` values of a prediction point are equal
+to those of its source point. This marks the predicted points in a source tile:
+
+```python
+import laspy
+import numpy as np
+
+src = laspy.read("<stem>.copc.laz")   # source INSIGHTS-LiDAR tile
+pred = laspy.read("<stem>.copc.laz")  # prediction file for the same tile
+
+def point_keys(las):
+    """One record per point from the integer X, Y, Z values."""
+    xyz = np.column_stack([las.X, las.Y, las.Z]).astype(np.int64)
+    return xyz.view([("x", np.int64), ("y", np.int64), ("z", np.int64)]).ravel()
+
+is_power_line = np.isin(point_keys(src), point_keys(pred))
+```
+
+**Measured quality.** We compared the predictions with the six SLC tiles of
+INSIGHTS-Manual-Semantic-Labels, point by point:
+
+| Tile | QC tier | Labeled power line points | Predicted points | Precision | Recall |
+|---|---:|---:|---:|---:|---:|
+| `SLC_X025_Y027` | 1 | 26,435 | 33,715 | 0.78 | 0.99 |
+| `SLC_X040_Y004` | 1 | 4,477 | 81,846 | 0.05 | 0.87 |
+| `SLC_X060_Y019` | 1 | 12,097 | 15,920 | 0.75 | 0.99 |
+| `SLC_X067_Y005` | 1 | 1,264 | 11,869 | 0.11 | 1.00 |
+| `SLC_X058_Y040` | 2 | 0 | 4,886 | 0.00 | — |
+| `SLC_X059_Y028` | 2 | 24,008 | 30,708 | 0.66 | 0.85 |
+| **Tier 1 (4 tiles)** | | 44,273 | 143,350 | **0.30** | **0.98** |
+
+The model finds almost all labeled power line points, but precision changes a lot from tile
+to tile. 93% of the false positives fall on points that the manual labels mark as background.
+Most of the rest fall on light poles (3%) and traffic signals (2%). On most tiles, the false
+positives sit lower than the real lines. On `SLC_X040_Y004`, most false positives are on the
+side of a building, 40 to 84 ft above the ground. Expect the same error on other tall building
+walls. Six tiles are a
+small sample, so treat these numbers as indicative only. They show that the model needs more
+training data and more work before its predictions are reliable.
+
+**Use these predictions to find candidate power line locations for a person to review.** A
+high `powerlines:point_count` does not mean that a tile has more power lines, because one
+false-positive object can add tens of thousands of points.
 
 ## Usage Examples
 
