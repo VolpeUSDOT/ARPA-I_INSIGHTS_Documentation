@@ -31,7 +31,7 @@ not one of the three products and is not validated.
 | **INSIGHTS-LiDAR** | The unlabeled point cloud, full coverage | 82,429 | Any geometric analysis; the canonical reference version |
 | **INSIGHTS-GIS-Surface-Labels** | Surface classes derived by fusing DRCOG planimetric polygons with the point cloud | 37,495 | Weak supervision, large-area surface analysis, pretraining |
 | **INSIGHTS-Manual-Semantic-Labels** | Human-annotated semantic labels, QC-stratified | 63 | Evaluation and benchmarking; small but reviewed |
-| *INSIGHTS-Predictions (experimental)* | Unvalidated model predictions of power line points, Salt Lake City (SLC) sortie only | 4,377 | Finding candidate power line locations for review; **not** ground truth |
+| *INSIGHTS-Model-Predictions (experimental)* | Example model predictions of power line points for a subset of the data, the Salt Lake City (SLC) sortie | 4,377 | Finding candidate power line locations for review; **not** ground truth |
 
 Start from a **GeoParquet index** rather than listing the bucket — it carries one row per tile
 with footprints, CRS, point counts, and asset URLs, so you can filter spatially or by content
@@ -50,7 +50,7 @@ Every path below is also reachable as an S3 URI: replace
 | INSIGHTS-LiDAR STAC collection | 4.7 KB | [`collection.json`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/lidar/v1/stac/collection.json) |
 | GIS-Surface-Labels index | 13 MB | [`gis-surface-labels-index.geoparquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/gis-surface/v1/index/gis-surface-labels-index.geoparquet) |
 | Manual-Semantic-Labels index | 89 KB | [`manual-semantic-labels-index.geoparquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/manual-semantic/v1/index/manual-semantic-labels-index.geoparquet) |
-| Predictions index (experimental) | 1.3 MB | [`predictions-index.parquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/predictions/experimental/index/predictions-index.parquet) |
+| Model-Predictions index (experimental) | 1.3 MB | [`predictions-index.parquet`](https://arpa-i-insights.s3.us-west-2.amazonaws.com/labels/predictions/experimental/index/predictions-index.parquet) |
 
 ### Class maps
 
@@ -277,18 +277,18 @@ fields. Those fields are **non-exhaustive**: a blank field means "not noted duri
 > to restore projected coordinates, and the index's `source_lidar_https_path` to recover the
 > zeroed dimensions.
 
-### INSIGHTS-Predictions (experimental): SLC power lines
+### INSIGHTS-Model-Predictions (experimental): SLC power lines
 
 > **Experimental and unvalidated.** These are raw model predictions, not labels. They contain
 > many false positives. Do not use them as ground truth, as training labels, or to report
 > results. The paths use `experimental/` rather than a version number, and they can change or
 > be removed in a later release.
 
-This release holds per-point power line predictions for the Salt Lake City (SLC) sortie. An
-in-house model based on FocusNet, a PointNet++ variant, made the predictions. Each point is
-either "power line" or "not power line". The release covers only one class and one sortie.
-Predictions for other sorties and for guardrails were also made, but they are withheld. A
-quality check found too many false positives in them.
+This release is an example of model predictions on INSIGHTS, provided for a subset of the
+data: power line points in the Salt Lake City (SLC) sortie. An in-house model based on
+FocusNet, a PointNet++ variant, made the predictions. Each point is either "power line" or
+"not power line". The model does not yet perform at a reasonable level (see *Measured
+quality* below). More training data and more model development are necessary to get there.
 
 **Files.** Each tile is one COPC LAZ file under
 `labels/predictions/experimental/data/SLC/Dissemination/L3_copc_powerlines/`, with the same
@@ -349,7 +349,8 @@ to tile. 93% of the false positives fall on points that the manual labels mark a
 Most of the rest fall on light poles (3%) and traffic signals (2%). On most tiles, the false
 positives sit lower than the real lines. On `SLC_X040_Y004`, most false positives are on one
 compact object, 40 to 84 ft above the ground, which is higher than the lines. Six tiles are a
-small sample, so treat these numbers as indicative only.
+small sample, so treat these numbers as indicative only. They show that the model needs more
+training data and more work before its predictions are reliable.
 
 **Use these predictions to find candidate power line locations for a person to review.** A
 high `powerlines:point_count` does not mean that a tile has more power lines, because one
